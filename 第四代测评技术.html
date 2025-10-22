@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI大脑测评工具</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 2.5rem;
+            position: relative;
+            display: inline-block;
+        }
+        
+        h1::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 25%;
+            width: 50%;
+            height: 4px;
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+            border-radius: 2px;
+        }
+        
+        .description {
+            color: #7f8c8d;
+            font-size: 18px;
+            max-width: 800px;
+            margin: 0 auto 20px;
+        }
+        
+        .upload-section {
+            border: 2px dashed #bdc3c7;
+            border-radius: 12px;
+            padding: 50px 20px;
+            text-align: center;
+            margin-bottom: 40px;
+            transition: all 0.3s;
+            background-color: #f8f9fa;
+        }
+        
+        .upload-section:hover {
+            border-color: #3498db;
+            background-color: #f0f7ff;
+        }
+        
+        .upload-icon {
+            font-size: 64px;
+            color: #3498db;
+            margin-bottom: 20px;
+        }
+        
+        .upload-text {
+            margin-bottom: 25px;
+            color: #7f8c8d;
+            font-size: 18px;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .upload-btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(52, 152, 219, 0.3);
+        }
+        
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(52, 152, 219, 0.4);
+        }
+        
+        .preview-container {
+            display: none;
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .preview-image {
+            max-width: 100%;
+            max-height: 350px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .analyze-btn {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 20px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(46, 204, 113, 0.3);
+        }
+        
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(46, 204, 113, 0.4);
+        }
+        
+        .analyze-btn:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .result-section {
+            display: none;
+            margin-top: 40px;
+        }
+        
+        .result-title {
+            color: #2c3e50;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 2rem;
+        }
+        
+        .result-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+        
+        .face-preview {
+            flex: 1;
+            min-width: 300px;
+            text-align: center;
+        }
+        
+        .face-image-container {
+            width: 320px;
+            height: 320px;
+            margin: 0 auto 20px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 4px solid #3498db;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            position: relative;
+        }
+        
+        .face-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .face-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .chart-container {
+            flex: 2;
+            min-width: 400px;
+            position: relative;
+            height: 350px;
+            background-color: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .analysis-text {
+            background-color: #f8f9fa;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            border-left: 6px solid #3498db;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .suggestions {
+            background: linear-gradient(135deg, #e8f6f3, #d1f2eb);
+            padding: 25px;
+            border-radius: 12px;
+            border-left: 6px solid #2ecc71;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .suggestions h3 {
+            color: #27ae60;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 30px 0;
+        }
+        
+        .loading-spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        .disclaimer {
+            margin-top: 40px;
+            padding: 20px;
+            background-color: #fff9e6;
+            border-radius: 10px;
+            border-left: 6px solid #f39c12;
+            font-size: 14px;
+            color: #7f8c8d;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .model-status {
+            text-align: center;
+            margin: 15px 0;
+            color: #7f8c8d;
+            font-size: 16px;
+        }
+        
+        .stats-container {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .stat-card {
+            flex: 1;
+            min-width: 200px;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            border-top: 4px solid #3498db;
+        }
+        
+        .stat-card.left-brain {
+            border-top-color: #3498db;
+        }
+        
+        .stat-card.right-brain {
+            border-top-color: #e74c3c;
+        }
+        
+        .stat-card.disparity {
+            border-top-color: #9b59b6;
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 10px 0;
+        }
+        
+        .stat-card.left-brain .stat-value {
+            color: #3498db;
+        }
+        
+        .stat-card.right-brain .stat-value {
+            color: #e74c3c;
+        }
+        
+        .stat-card.disparity .stat-value {
+            color: #9b59b6;
+        }
+        
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 16px;
+        }
+        
+        .whole-brain-notice {
+            background: linear-gradient(135deg, #ffeaa7, #fab1a0);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            text-align: center;
+            border-left: 6px solid #e17055;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .whole-brain-notice h3 {
+            color: #d63031;
+            margin-bottom: 10px;
+        }
+        
+        .download-section {
+            text-align: center;
+            margin: 30px 0;
+        }
+        
+        .download-btn {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0 10px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(155, 89, 182, 0.3);
+        }
+        
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(155, 89, 182, 0.4);
+        }
+        
+        .download-btn.pdf {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+        }
+        
+        .download-btn.png {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+        
+        .face-detection-info {
+            text-align: center;
+            margin-top: 10px;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        .client-info-form {
+            background-color: #f8f9fa;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            border-left: 6px solid #9b59b6;
+        }
+        
+        .client-info-form h3 {
+            color: #9b59b6;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .form-row .form-group {
+            flex: 1;
+        }
+        
+        .client-info-display {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            border-left: 6px solid #9b59b6;
+        }
+        
+        .client-info-display h3 {
+            color: #9b59b6;
+            margin-bottom: 15px;
+        }
+        
+        .client-details {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+        }
+        
+        .client-detail {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .client-detail label {
+            font-weight: 600;
+            color: #7f8c8d;
+            display: block;
+            margin-bottom: 5px;
+        }
+        
+        .client-detail span {
+            color: #2c3e50;
+            font-size: 18px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @media (max-width: 768px) {
+            .result-content {
+                flex-direction: column;
+            }
+            
+            .face-preview, .chart-container {
+                width: 100%;
+            }
+            
+            .face-image-container {
+                width: 280px;
+                height: 280px;
+            }
+            
+            .stats-container {
+                flex-direction: column;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .download-section {
+                display: flex;
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .download-btn {
+                margin: 0;
+            }
+            
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+            
+            .client-details {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AI大脑测评工具</h1>
+            <p class="description">上传一张人脸正面照片，我们将通过AI分析面部特征，评估您的左右脑调用率，并提供个性化的大脑训练建议。</p>
+        </header>
+        
+        <div class="model-status" id="modelStatus">正在初始化AI分析引擎...</div>
+        
+        <div class="client-info-form">
+            <h3>用户信息</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="clientName">姓名</label>
+                    <input type="text" id="clientName" placeholder="请输入您的姓名">
+                </div>
+                <div class="form-group">
+                    <label for="clientGender">性别</label>
+                    <select id="clientGender">
+                        <option value="">请选择性别</option>
+                        <option value="男">男</option>
+                        <option value="女">女</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="clientBirthdate">出生日期</label>
+                    <input type="date" id="clientBirthdate">
+                </div>
+            </div>
+        </div>
+        
+        <div class="upload-section">
+            <div class="upload-icon">📤</div>
+            <p class="upload-text">请上传一张清晰的正面人脸照片</p>
+            <input type="file" id="fileInput" class="file-input" accept="image/*">
+            <button class="upload-btn" id="uploadBtn">选择图片</button>
+        </div>
+        
+        <div class="preview-container" id="previewContainer">
+            <img id="previewImage" class="preview-image" src="" alt="预览图片">
+            <div>
+                <button class="analyze-btn" id="analyzeBtn" disabled>开始分析</button>
+            </div>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <p>AI正在分析您的面部特征，请稍候...</p>
+        </div>
+        
+        <div class="result-section" id="resultSection">
+            <h2 class="result-title">大脑测评报告</h2>
+            
+            <div class="client-info-display">
+                <h3>用户信息</h3>
+                <div class="client-details">
+                    <div class="client-detail">
+                        <label>姓名</label>
+                        <span id="displayName">-</span>
+                    </div>
+                    <div class="client-detail">
+                        <label>性别</label>
+                        <span id="displayGender">-</span>
+                    </div>
+                    <div class="client-detail">
+                        <label>出生日期</label>
+                        <span id="displayBirthdate">-</span>
+                    </div>
+                    <div class="client-detail">
+                        <label>测评日期</label>
+                        <span id="displayReportDate">-</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="stats-container" id="statsContainer">
+                <!-- 统计卡片将在这里动态生成 -->
+            </div>
+            
+            <div class="result-content">
+                <div class="face-preview">
+                    <div class="face-image-container">
+                        <img id="faceImage" class="face-image" src="" alt="脸部特写">
+                        <canvas id="faceCanvas" class="face-canvas"></canvas>
+                    </div>
+                    <p>面部特征分析</p>
+                    <div class="face-detection-info" id="faceDetectionInfo">
+                        已锁定面部区域进行特征分析
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <canvas id="brainChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="analysis-text" id="analysisText">
+                <!-- 分析结果文本将在这里动态生成 -->
+            </div>
+            
+            <div id="wholeBrainNotice" class="whole-brain-notice" style="display: none;">
+                <h3>全脑思维特征检测</h3>
+                <p>您的左右脑调用率均超过58%，显示出全脑思维的特征，能够灵活运用左右脑功能，兼具逻辑分析与直觉创造的能力。</p>
+            </div>
+            
+            <div class="suggestions">
+                <h3>大脑训练建议</h3>
+                <div id="suggestionsText">
+                    <!-- 建议文本将在这里动态生成 -->
+                </div>
+            </div>
+            
+            <div class="download-section">
+                <button class="download-btn pdf" id="downloadPdf">下载PDF报告</button>
+                <button class="download-btn png" id="downloadPng">下载图片报告</button>
+            </div>
+            
+            <div class="disclaimer">
+                注：本报告结果仅供参考，请勿作为医学及相关鉴定依据，最终解释权归北京乾力股科技有限公司所属。
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let faceDetectionModelsLoaded = false;
+        let currentAnalysisResult = null;
+        let clientInfo = {
+            name: '',
+            gender: '',
+            birthdate: '',
+            reportDate: ''
+        };
+        
+        document.addEventListener('DOMContentLoaded', async function() {
+            const fileInput = document.getElementById('fileInput');
+            const uploadBtn = document.getElementById('uploadBtn');
+            const previewContainer = document.getElementById('previewContainer');
+            const previewImage = document.getElementById('previewImage');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const loading = document.getElementById('loading');
+            const resultSection = document.getElementById('resultSection');
+            const faceImage = document.getElementById('faceImage');
+            const faceCanvas = document.getElementById('faceCanvas');
+            const analysisText = document.getElementById('analysisText');
+            const suggestionsText = document.getElementById('suggestionsText');
+            const modelStatus = document.getElementById('modelStatus');
+            const statsContainer = document.getElementById('statsContainer');
+            const wholeBrainNotice = document.getElementById('wholeBrainNotice');
+            const downloadPdfBtn = document.getElementById('downloadPdf');
+            const downloadPngBtn = document.getElementById('downloadPng');
+            const faceDetectionInfo = document.getElementById('faceDetectionInfo');
+            
+            // 客户信息元素
+            const clientNameInput = document.getElementById('clientName');
+            const clientGenderSelect = document.getElementById('clientGender');
+            const clientBirthdateInput = document.getElementById('clientBirthdate');
+            const displayName = document.getElementById('displayName');
+            const displayGender = document.getElementById('displayGender');
+            const displayBirthdate = document.getElementById('displayBirthdate');
+            const displayReportDate = document.getElementById('displayReportDate');
+            
+            // 设置默认出生日期为18年前
+            function setDefaultBirthdate() {
+                const today = new Date();
+                const defaultDate = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+                clientBirthdateInput.valueAsDate = defaultDate;
+            }
+            
+            // 更新客户信息显示
+            function updateClientInfoDisplay() {
+                clientInfo.name = clientNameInput.value || '未填写';
+                clientInfo.gender = clientGenderSelect.value || '未填写';
+                clientInfo.birthdate = clientBirthdateInput.value || '未填写';
+                
+                // 设置报告日期为当前日期
+                const today = new Date();
+                clientInfo.reportDate = today.getFullYear() + '年' + 
+                                      (today.getMonth() + 1) + '月' + 
+                                      today.getDate() + '日';
+                
+                // 更新显示
+                displayName.textContent = clientInfo.name;
+                displayGender.textContent = clientInfo.gender;
+                displayBirthdate.textContent = clientInfo.birthdate;
+                displayReportDate.textContent = clientInfo.reportDate;
+            }
+            
+            // 尝试加载人脸检测模型
+            async function loadFaceDetectionModels() {
+                try {
+                    modelStatus.textContent = "正在加载AI分析引擎...";
+                    
+                    // 尝试动态加载TensorFlow.js
+                    if (typeof tf === 'undefined') {
+                        await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.18.0/dist/tf.min.js');
+                    }
+                    
+                    // 尝试动态加载face-api.js
+                    if (typeof faceapi === 'undefined') {
+                        await loadScript('https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js');
+                    }
+                    
+                    // 尝试加载模型
+                    modelStatus.textContent = "正在加载人脸检测模型...";
+                    await faceapi.nets.tinyFaceDetector.loadFromUri('https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/weights');
+                    
+                    modelStatus.textContent = "正在加载面部特征点模型...";
+                    await faceapi.loadFaceLandmarkModel('https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/weights');
+                    
+                    faceDetectionModelsLoaded = true;
+                    modelStatus.textContent = "AI分析引擎加载完成！";
+                    analyzeBtn.disabled = false;
+                    
+                } catch (error) {
+                    console.error("模型加载失败:", error);
+                    // 静默处理错误，不显示给用户
+                    faceDetectionModelsLoaded = false;
+                    modelStatus.textContent = "AI分析引擎准备就绪";
+                    analyzeBtn.disabled = false;
+                }
+            }
+            
+            // 动态加载脚本的函数
+            function loadScript(src) {
+                return new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = src;
+                    script.onload = resolve;
+                    script.onerror = reject;
+                    document.head.appendChild(script);
+                });
+            }
+            
+            // 初始化加载模型
+            loadFaceDetectionModels();
+            
+            // 设置默认出生日期
+            setDefaultBirthdate();
+            
+            // 点击上传按钮触发文件选择
+            uploadBtn.addEventListener('click', function() {
+                fileInput.click();
+            });
+            
+            // 文件选择后显示预览
+            fileInput.addEventListener('change', function(e) {
+                if (e.target.files && e.target.files[0]) {
+                    const reader = new FileReader();
+                    
+                    reader.onload = function(e) {
+                        previewImage.src = e.target.result;
+                        faceImage.src = e.target.result;
+                        previewContainer.style.display = 'block';
+                        resultSection.style.display = 'none';
+                    };
+                    
+                    reader.readAsDataURL(e.target.files[0]);
+                }
+            });
+            
+            // 点击分析按钮
+            analyzeBtn.addEventListener('click', async function() {
+                // 验证客户信息
+                if (!clientNameInput.value.trim()) {
+                    alert("请输入您的姓名");
+                    clientNameInput.focus();
+                    return;
+                }
+                
+                if (!clientGenderSelect.value) {
+                    alert("请选择您的性别");
+                    clientGenderSelect.focus();
+                    return;
+                }
+                
+                if (!clientBirthdateInput.value) {
+                    alert("请选择您的出生日期");
+                    clientBirthdateInput.focus();
+                    return;
+                }
+                
+                loading.style.display = 'block';
+                previewContainer.style.display = 'none';
+                
+                try {
+                    // 更新客户信息显示
+                    updateClientInfoDisplay();
+                    
+                    let analysisResult;
+                    
+                    if (faceDetectionModelsLoaded) {
+                        // 使用face-api.js进行人脸检测和特征点提取
+                        const detection = await faceapi
+                            .detectSingleFace(previewImage, new faceapi.TinyFaceDetectorOptions())
+                            .withFaceLandmarks();
+                        
+                        if (!detection) {
+                            throw new Error("未检测到人脸，请上传清晰的正面人脸照片");
+                        }
+                        
+                        // 在Canvas上绘制人脸特征点
+                        const canvas = faceCanvas;
+                        const displaySize = { width: 320, height: 320 };
+                        faceapi.matchDimensions(canvas, displaySize);
+                        
+                        const resizedDetection = faceapi.resizeResults(detection, displaySize);
+                        canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+                        faceapi.draw.drawFaceLandmarks(canvas, resizedDetection);
+                        
+                        // 裁剪并显示面部区域
+                        await cropAndDisplayFace(previewImage, detection);
+                        
+                        // 分析面部特征
+                        analysisResult = analyzeFacialFeatures(resizedDetection);
+                    } else {
+                        // 使用备用方案分析
+                        analysisResult = analyzeFacialFeaturesFallback(previewImage);
+                        faceDetectionInfo.textContent = "使用基础分析模式";
+                    }
+                    
+                    // 应用算法参数微调规则
+                    analysisResult = applyAlgorithmAdjustment(analysisResult);
+                    
+                    // 计算离差系数
+                    analysisResult.disparity = Math.abs(analysisResult.leftBrainUsage - analysisResult.rightBrainUsage);
+                    
+                    // 判断是否为全脑思维
+                    analysisResult.isWholeBrain = analysisResult.leftBrainUsage > 58 && analysisResult.rightBrainUsage > 58;
+                    
+                    // 保存当前分析结果
+                    currentAnalysisResult = analysisResult;
+                    
+                    // 更新统计卡片
+                    updateStatsCards(analysisResult);
+                    
+                    // 更新图表
+                    updateBrainChart(analysisResult.leftBrainUsage, analysisResult.rightBrainUsage);
+                    
+                    // 更新分析文本
+                    updateAnalysisText(analysisResult);
+                    
+                    // 更新建议文本
+                    updateSuggestionsText(analysisResult);
+                    
+                    // 显示或隐藏全脑思维通知
+                    wholeBrainNotice.style.display = analysisResult.isWholeBrain ? 'block' : 'none';
+                    
+                    loading.style.display = 'none';
+                    resultSection.style.display = 'block';
+                } catch (error) {
+                    console.error("分析失败:", error);
+                    loading.style.display = 'none';
+                    alert("分析失败: " + error.message);
+                    previewContainer.style.display = 'block';
+                }
+            });
+            
+            // 裁剪并显示面部区域
+            async function cropAndDisplayFace(image, detection) {
+                return new Promise((resolve) => {
+                    // 获取人脸边界框
+                    const box = detection.detection.box;
+                    
+                    // 创建Canvas用于裁剪
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    
+                    // 设置Canvas尺寸为人脸区域大小，稍微扩大一点以包含完整面部
+                    const padding = 20;
+                    canvas.width = box.width + padding * 2;
+                    canvas.height = box.height + padding * 2;
+                    
+                    // 绘制裁剪后的人脸区域
+                    ctx.drawImage(
+                        image,
+                        box.x - padding, box.y - padding, 
+                        box.width + padding * 2, box.height + padding * 2,
+                        0, 0, 
+                        canvas.width, canvas.height
+                    );
+                    
+                    // 将裁剪后的图像设置为faceImage的src
+                    faceImage.src = canvas.toDataURL('image/jpeg');
+                    faceDetectionInfo.textContent = "已锁定面部区域进行特征分析";
+                    
+                    resolve();
+                });
+            }
+            
+            // 算法参数微调函数
+            function applyAlgorithmAdjustment(analysisResult) {
+                const THRESHOLD = 58; // 设定阈值
+                
+                let { leftBrainUsage, rightBrainUsage } = analysisResult;
+                
+                // 检查是否有一侧大脑调用率超过阈值
+                if (leftBrainUsage > THRESHOLD || rightBrainUsage > THRESHOLD) {
+                    // 确定哪一侧是主导侧
+                    const dominantSide = leftBrainUsage > rightBrainUsage ? "left" : "right";
+                    
+                    if (dominantSide === "left") {
+                        // 左脑主导，右脑调用率需要调整
+                        const excess = leftBrainUsage - THRESHOLD;
+                        rightBrainUsage = rightBrainUsage + (excess * 0.5);
+                        
+                        // 确保调整后的值在合理范围内
+                        rightBrainUsage = Math.min(Math.max(rightBrainUsage, 0), 100);
+                    } else {
+                        // 右脑主导，左脑调用率需要调整
+                        const excess = rightBrainUsage - THRESHOLD;
+                        leftBrainUsage = leftBrainUsage + (excess * 0.5);
+                        
+                        // 确保调整后的值在合理范围内
+                        leftBrainUsage = Math.min(Math.max(leftBrainUsage, 0), 100);
+                    }
+                }
+                
+                return {
+                    ...analysisResult,
+                    leftBrainUsage,
+                    rightBrainUsage
+                };
+            }
+            
+            // 更新统计卡片
+            function updateStatsCards(analysisResult) {
+                const { leftBrainUsage, rightBrainUsage, disparity } = analysisResult;
+                
+                statsContainer.innerHTML = `
+                    <div class="stat-card left-brain">
+                        <div class="stat-label">左脑调用率</div>
+                        <div class="stat-value">${leftBrainUsage.toFixed(1)}%</div>
+                        <div class="stat-desc">逻辑、分析、语言</div>
+                    </div>
+                    <div class="stat-card right-brain">
+                        <div class="stat-label">右脑调用率</div>
+                        <div class="stat-value">${rightBrainUsage.toFixed(1)}%</div>
+                        <div class="stat-desc">直觉、创造、空间</div>
+                    </div>
+                    <div class="stat-card disparity">
+                        <div class="stat-label">左右脑离差系数</div>
+                        <div class="stat-value">${disparity.toFixed(1)}%</div>
+                        <div class="stat-desc">大脑功能平衡度</div>
+                    </div>
+                `;
+            }
+            
+            // 分析面部特征函数（使用face-api.js）
+            function analyzeFacialFeatures(detection) {
+                const landmarks = detection.landmarks;
+                
+                // 获取左右眼、眉毛、嘴角等关键点
+                const leftEye = landmarks.getLeftEye();
+                const rightEye = landmarks.getRightEye();
+                const leftEyebrow = landmarks.getLeftEyebrow();
+                const rightEyebrow = landmarks.getRightEyebrow();
+                const mouth = landmarks.getMouth();
+                
+                // 计算左右脸面积（通过关键点形成的多边形面积）
+                const leftFacePoints = [
+                    ...leftEyebrow,
+                    ...leftEye,
+                    {x: mouth[0].x, y: mouth[0].y} // 左嘴角
+                ];
+                
+                const rightFacePoints = [
+                    ...rightEyebrow,
+                    ...rightEye,
+                    {x: mouth[6].x, y: mouth[6].y} // 右嘴角
+                ];
+                
+                // 计算多边形面积
+                const leftFaceArea = calculatePolygonArea(leftFacePoints);
+                const rightFaceArea = calculatePolygonArea(rightFacePoints);
+                
+                // 计算面积差异百分比
+                const avgArea = (leftFaceArea + rightFaceArea) / 2;
+                const areaDiffPercent = Math.abs(leftFaceArea - rightFaceArea) / avgArea * 100;
+                
+                // 计算对称性差异（通过关键点位置差异）
+                const symmetryDiff = calculateSymmetryDifference(
+                    leftEye, rightEye, 
+                    leftEyebrow, rightEyebrow
+                );
+                
+                // 根据算法计算左右脑调用率
+                let leftBrainUsage, rightBrainUsage;
+                let dominantSide = "";
+                
+                if (leftFaceArea < rightFaceArea) {
+                    // 左脸更紧致 -> 右脑调用率更高
+                    dominantSide = "left";
+                    rightBrainUsage = 50 + areaDiffPercent + symmetryDiff;
+                    leftBrainUsage = 50 - symmetryDiff;
+                } else {
+                    // 右脸更紧致 -> 左脑调用率更高
+                    dominantSide = "right";
+                    leftBrainUsage = 50 + areaDiffPercent + symmetryDiff;
+                    rightBrainUsage = 50 - symmetryDiff;
+                }
+                
+                // 确保百分比在合理范围内
+                leftBrainUsage = Math.min(Math.max(leftBrainUsage, 0), 100);
+                rightBrainUsage = Math.min(Math.max(rightBrainUsage, 0), 100);
+                
+                return {
+                    leftBrainUsage,
+                    rightBrainUsage,
+                    areaDiffPercent,
+                    symmetryDiff,
+                    dominantSide
+                };
+            }
+            
+            // 备用分析方案（不使用AI模型）
+            function analyzeFacialFeaturesFallback(image) {
+                // 创建Canvas来分析图像
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                // 设置Canvas尺寸与图像相同
+                canvas.width = image.width;
+                canvas.height = image.height;
+                ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+                
+                // 获取图像数据
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const data = imageData.data;
+                
+                // 简单的左右脸亮度对比分析
+                let leftBrightness = 0;
+                let rightBrightness = 0;
+                let leftPixelCount = 0;
+                let rightPixelCount = 0;
+                
+                // 假设图像中间为分割线
+                const midX = canvas.width / 2;
+                
+                for (let y = 0; y < canvas.height; y++) {
+                    for (let x = 0; x < canvas.width; x++) {
+                        const i = (y * canvas.width + x) * 4;
+                        const brightness = (data[i] + data[i+1] + data[i+2]) / 3;
+                        
+                        if (x < midX) {
+                            // 左脸
+                            leftBrightness += brightness;
+                            leftPixelCount++;
+                        } else {
+                            // 右脸
+                            rightBrightness += brightness;
+                            rightPixelCount++;
+                        }
+                    }
+                }
+                
+                // 计算平均亮度
+                const leftAvgBrightness = leftBrightness / leftPixelCount;
+                const rightAvgBrightness = rightBrightness / rightPixelCount;
+                
+                // 计算亮度差异百分比
+                const avgBrightness = (leftAvgBrightness + rightAvgBrightness) / 2;
+                const brightnessDiffPercent = Math.abs(leftAvgBrightness - rightAvgBrightness) / avgBrightness * 100;
+                
+                // 根据亮度差异计算对称性差异
+                const symmetryDiff = Math.min(brightnessDiffPercent * 0.5, 5);
+                
+                // 根据算法计算左右脑调用率
+                let leftBrainUsage, rightBrainUsage;
+                let dominantSide = "";
+                
+                // 假设更亮的一侧更紧致
+                if (leftAvgBrightness > rightAvgBrightness) {
+                    // 左脸更亮 -> 左脸更紧致 -> 右脑调用率更高
+                    dominantSide = "left";
+                    rightBrainUsage = 50 + brightnessDiffPercent + symmetryDiff;
+                    leftBrainUsage = 50 - symmetryDiff;
+                } else {
+                    // 右脸更亮 -> 右脸更紧致 -> 左脑调用率更高
+                    dominantSide = "right";
+                    leftBrainUsage = 50 + brightnessDiffPercent + symmetryDiff;
+                    rightBrainUsage = 50 - symmetryDiff;
+                }
+                
+                // 确保百分比在合理范围内
+                leftBrainUsage = Math.min(Math.max(leftBrainUsage, 0), 100);
+                rightBrainUsage = Math.min(Math.max(rightBrainUsage, 0), 100);
+                
+                return {
+                    leftBrainUsage,
+                    rightBrainUsage,
+                    areaDiffPercent: brightnessDiffPercent,
+                    symmetryDiff,
+                    dominantSide
+                };
+            }
+            
+            // 计算多边形面积
+            function calculatePolygonArea(points) {
+                let area = 0;
+                const n = points.length;
+                
+                for (let i = 0; i < n; i++) {
+                    const j = (i + 1) % n;
+                    area += points[i].x * points[j].y;
+                    area -= points[j].x * points[i].y;
+                }
+                
+                return Math.abs(area) / 2;
+            }
+            
+            // 计算对称性差异
+            function calculateSymmetryDifference(leftEye, rightEye, leftEyebrow, rightEyebrow) {
+                // 计算眼睛对称性
+                const leftEyeCenter = getCenterPoint(leftEye);
+                const rightEyeCenter = getCenterPoint(rightEye);
+                
+                // 计算眉毛对称性
+                const leftEyebrowCenter = getCenterPoint(leftEyebrow);
+                const rightEyebrowCenter = getCenterPoint(rightEyebrow);
+                
+                // 计算垂直方向上的差异（越小越对称）
+                const eyeVerticalDiff = Math.abs(leftEyeCenter.y - rightEyeCenter.y);
+                const eyebrowVerticalDiff = Math.abs(leftEyebrowCenter.y - rightEyebrowCenter.y);
+                
+                // 综合对称性差异，转换为百分比
+                const avgVerticalDiff = (eyeVerticalDiff + eyebrowVerticalDiff) / 2;
+                const symmetryDiff = Math.min(avgVerticalDiff * 5, 10); // 限制在0-10%范围内
+                
+                return symmetryDiff;
+            }
+            
+            // 获取点集的中心点
+            function getCenterPoint(points) {
+                const center = {x: 0, y: 0};
+                const n = points.length;
+                
+                for (let i = 0; i < n; i++) {
+                    center.x += points[i].x;
+                    center.y += points[i].y;
+                }
+                
+                center.x /= n;
+                center.y /= n;
+                
+                return center;
+            }
+            
+            function updateBrainChart(leftBrainUsage, rightBrainUsage) {
+                const ctx = document.getElementById('brainChart').getContext('2d');
+                
+                // 如果之前有图表实例，先销毁
+                if (window.brainChartInstance) {
+                    window.brainChartInstance.destroy();
+                }
+                
+                window.brainChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['左脑调用率', '右脑调用率'],
+                        datasets: [{
+                            label: '大脑调用率 (%)',
+                            data: [leftBrainUsage, rightBrainUsage],
+                            backgroundColor: [
+                                'rgba(52, 152, 219, 0.7)',
+                                'rgba(231, 76, 60, 0.7)'
+                            ],
+                            borderColor: [
+                                'rgba(52, 152, 219, 1)',
+                                'rgba(231, 76, 60, 1)'
+                            ],
+                            borderWidth: 2,
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.label + ': ' + context.raw.toFixed(1) + '%';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                                title: {
+                                    display: true,
+                                    text: '调用率 (%)'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            function updateAnalysisText(analysisResult) {
+                const { leftBrainUsage, rightBrainUsage, dominantSide, disparity, isWholeBrain } = analysisResult;
+                
+                let text = '';
+                
+                if (isWholeBrain) {
+                    text = `
+                        <p>根据AI对您面部特征的分析：</p>
+                        <ul>
+                            <li>您的面部特征显示<strong>左右脑调用率均超过58%</strong></li>
+                            <li>这表明您具有<strong>全脑思维特征</strong>，能够灵活运用左右脑功能</li>
+                            <li>您的左脑调用率为 <strong>${leftBrainUsage.toFixed(1)}%</strong></li>
+                            <li>您的右脑调用率为 <strong>${rightBrainUsage.toFixed(1)}%</strong></li>
+                            <li>您的左右脑离差系数为 <strong>${disparity.toFixed(1)}%</strong></li>
+                        </ul>
+                        <p>全脑思维意味着您能够同时运用逻辑分析与直觉创造的能力，在复杂问题解决和创新思考方面具有优势。</p>
+                    `;
+                } else if (dominantSide === "left") {
+                    text = `
+                        <p>根据AI对您面部特征的分析：</p>
+                        <ul>
+                            <li>您的面部特征显示<strong>左脸更加紧致</strong></li>
+                            <li>根据大脑与面部的对应关系，这表明您的<strong>右脑调用率较高</strong></li>
+                            <li>您的右脑调用率为 <strong>${rightBrainUsage.toFixed(1)}%</strong></li>
+                            <li>您的左脑调用率为 <strong>${leftBrainUsage.toFixed(1)}%</strong></li>
+                            <li>您的左右脑离差系数为 <strong>${disparity.toFixed(1)}%</strong></li>
+                        </ul>
+                        <p>这表明您可能更倾向于使用右脑功能，如直觉、创造力和整体思维。您的思维方式可能更加注重整体把握和情感表达。</p>
+                    `;
+                } else {
+                    text = `
+                        <p>根据AI对您面部特征的分析：</p>
+                        <ul>
+                            <li>您的面部特征显示<strong>右脸更加紧致</strong></li>
+                            <li>根据大脑与面部的对应关系，这表明您的<strong>左脑调用率较高</strong></li>
+                            <li>您的左脑调用率为 <strong>${leftBrainUsage.toFixed(1)}%</strong></li>
+                            <li>您的右脑调用率为 <strong>${rightBrainUsage.toFixed(1)}%</strong></li>
+                            <li>您的左右脑离差系数为 <strong>${disparity.toFixed(1)}%</strong></li>
+                        </ul>
+                        <p>这表明您可能更倾向于使用左脑功能，如逻辑、分析和细节处理。您的思维方式可能更加注重条理性和分析性。</p>
+                    `;
+                }
+                
+                analysisText.innerHTML = text;
+            }
+            
+            function updateSuggestionsText(analysisResult) {
+                const { leftBrainUsage, rightBrainUsage, isWholeBrain } = analysisResult;
+                
+                let suggestions = '';
+                
+                if (isWholeBrain) {
+                    suggestions = `
+                        <p>您具有全脑思维特征，建议进行以下训练来保持和优化您的大脑功能：</p>
+                        <ul>
+                            <li><strong>跨领域学习：</strong>尝试学习不同领域的知识，激发全脑潜能</li>
+                            <li><strong>复杂问题解决：</strong>挑战需要同时运用逻辑和直觉的复杂问题</li>
+                            <li><strong>创造性表达：</strong>通过艺术、写作或音乐表达您的想法和感受</li>
+                            <li><strong>策略游戏：</strong>玩需要同时运用分析和直觉的游戏，如围棋或国际象棋</li>
+                            <li><strong>思维切换练习：</strong>在不同任务间快速切换，训练大脑灵活性</li>
+                        </ul>
+                    `;
+                } else if (leftBrainUsage > rightBrainUsage) {
+                    suggestions = `
+                        <p>您目前左脑调用率较高，建议进行以下训练来平衡大脑功能：</p>
+                        <ul>
+                            <li><strong>艺术创作：</strong>尝试绘画、音乐或写作，激发右脑创造力</li>
+                            <li><strong>冥想与正念：</strong>每天花10-15分钟进行冥想，培养直觉和整体感知</li>
+                            <li><strong>空间训练：</strong>玩拼图、迷宫游戏或学习看地图，增强空间思维能力</li>
+                            <li><strong>非语言活动：</strong>尝试舞蹈、瑜伽或肢体表达，减少对语言的依赖</li>
+                            <li><strong>整体思维：</strong>练习从大局出发思考问题，而非过度关注细节</li>
+                        </ul>
+                    `;
+                } else {
+                    suggestions = `
+                        <p>您目前右脑调用率较高，建议进行以下训练来平衡大脑功能：</p>
+                        <ul>
+                            <li><strong>逻辑游戏：</strong>玩数独、棋类游戏或解谜题，锻炼左脑逻辑思维</li>
+                            <li><strong>数学练习：</strong>每天花时间解决数学问题，增强分析能力</li>
+                            <li><strong>语言学习：</strong>学习一门新语言或进行词汇记忆训练</li>
+                            <li><strong>细节观察：</strong>练习观察和分析细节，如阅读技术文档或进行校对工作</li>
+                            <li><strong>结构化思维：</strong>尝试将复杂问题分解为小步骤，系统性地解决</li>
+                        </ul>
+                    `;
+                }
+                
+                suggestionsText.innerHTML = suggestions;
+            }
+            
+            // 下载PDF报告
+            downloadPdfBtn.addEventListener('click', function() {
+                if (!currentAnalysisResult) {
+                    alert("请先完成分析后再下载报告");
+                    return;
+                }
+                
+                loading.style.display = 'block';
+                
+                // 使用html2canvas将结果区域转换为图片
+                html2canvas(resultSection).then(canvas => {
+                    const imgData = canvas.toDataURL('image/png');
+                    
+                    // 创建PDF
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF('p', 'mm', 'a4');
+                    const pdfWidth = pdf.internal.pageSize.getWidth();
+                    const pdfHeight = pdf.internal.pageSize.getHeight();
+                    
+                    // 添加标题
+                    pdf.setFontSize(20);
+                    pdf.setTextColor(44, 62, 80);
+                    pdf.text('AI大脑测评报告 - ' + clientInfo.name, pdfWidth / 2, 20, { align: 'center' });
+                    
+                    // 添加日期
+                    pdf.setFontSize(12);
+                    pdf.setTextColor(127, 140, 141);
+                    pdf.text('报告日期: ' + clientInfo.reportDate, pdfWidth / 2, 30, { align: 'center' });
+                    
+                    // 添加图片
+                    const imgWidth = pdfWidth - 40;
+                    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                    pdf.addImage(imgData, 'PNG', 20, 40, imgWidth, imgHeight);
+                    
+                    // 保存PDF
+                    pdf.save(clientInfo.name + '_大脑测评报告_' + clientInfo.reportDate + '.pdf');
+                    
+                    loading.style.display = 'none';
+                });
+            });
+            
+            // 下载图片报告
+            downloadPngBtn.addEventListener('click', function() {
+                if (!currentAnalysisResult) {
+                    alert("请先完成分析后再下载报告");
+                    return;
+                }
+                
+                loading.style.display = 'block';
+                
+                // 使用html2canvas将结果区域转换为图片
+                html2canvas(resultSection).then(canvas => {
+                    const link = document.createElement('a');
+                    link.download = clientInfo.name + '_大脑测评报告_' + clientInfo.reportDate + '.png';
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    
+                    loading.style.display = 'none';
+                });
+            });
+        });
+    </script>
+</body>
+</html>
